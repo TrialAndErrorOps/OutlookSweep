@@ -1,0 +1,52 @@
+name: Temporary Kansas SERFF Candidate Inspection
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/serff_artifact_test.yml'
+      - 'tools/serff_collect.py'
+      - 'tools/serff_inspect.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: serff-kansas-inspection-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out temporary branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Playwright
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright
+          playwright install --with-deps chromium
+
+      - name: Inspect Kansas SERFF adverse candidates
+        env:
+          SERFF_CANDIDATE_TARGET: '50'
+          SERFF_START_YEAR: '2012'
+          SERFF_CURRENT_DATE: '2026-08-23'
+          SERFF_OUTPUT: serff_output
+        run: python tools/serff_inspect.py
+
+      - name: Upload candidate inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serff-kansas-candidate-inspection
+          path: serff_output
+          if-no-files-found: warn
+          retention-days: 1
