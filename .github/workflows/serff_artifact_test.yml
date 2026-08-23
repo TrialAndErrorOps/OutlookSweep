@@ -1,23 +1,52 @@
-name: Temporary SERFF Artifact Transfer Test
+name: Temporary Kansas SERFF Rejected Filing Scan
 
 on:
   pull_request:
     branches: [main]
     paths:
       - '.github/workflows/serff_artifact_test.yml'
+      - 'tools/serff_collect.py'
 
 permissions:
   contents: read
 
+concurrency:
+  group: serff-kansas-scan-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
-      - name: Create test file
-        run: echo "SERFF transfer test" > serff-transfer-test.txt
-      - name: Upload test artifact
+      - name: Check out temporary branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Playwright
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright
+          playwright install --with-deps chromium
+
+      - name: Scan Kansas SERFF adverse final dispositions
+        env:
+          SERFF_MODE: scan
+          SERFF_CANDIDATE_TARGET: '50'
+          SERFF_START_YEAR: '2012'
+          SERFF_CURRENT_DATE: '2026-08-23'
+          SERFF_OUTPUT: serff_output
+        run: python tools/serff_collect.py
+
+      - name: Upload scan results
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: serff-transfer-test
-          path: serff-transfer-test.txt
+          name: serff-kansas-adverse-scan
+          path: serff_output
+          if-no-files-found: warn
           retention-days: 1
