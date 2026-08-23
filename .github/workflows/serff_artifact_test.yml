@@ -1,0 +1,23 @@
+name: Temporary SERFF Artifact Transfer Test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/serff_artifact_test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create test file
+        run: echo "SERFF transfer test" > serff-transfer-test.txt
+      - name: Upload test artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: serff-transfer-test
+          path: serff-transfer-test.txt
+          retention-days: 1
